@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ONE MARK: EARTH DEFENDER — 3D Educational Space Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container" aria-hidden="true"></div>
+
+  <!-- 3D-Projected Asteroid Labels Overlay -->
+  <div id="asteroid-labels-layer" aria-hidden="true">
+    <div class="asteroid-tag" id="tag-0"><span class="tag-letter">A</span><span class="tag-dist" id="dist-0"></span></div>
+    <div class="asteroid-tag" id="tag-1"><span class="tag-letter">B</span><span class="tag-dist" id="dist-1"></span></div>
+    <div class="asteroid-tag" id="tag-2"><span class="tag-letter">C</span><span class="tag-dist" id="dist-2"></span></div>
+    <div class="asteroid-tag" id="tag-3"><span class="tag-letter">D</span><span class="tag-dist" id="dist-3"></span></div>
+  </div>
+
+  <!-- Feedback Toast Banner -->
+  <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="polite"></div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="game-hud" class="game-hud hidden">
+    <!-- Top Bar: Stats + Question -->
+    <header class="hud-top">
+      <div class="stats-bar">
+        <div class="stat-pill">
+          <span class="stat-label">MARKS</span>
+          <span class="stat-value cyan" id="hud-score">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">QUESTION</span>
+          <span class="stat-value" id="hud-progress">1 / 15</span>
+        </div>
+        <div class="stat-pill health-pill">
+          <div class="health-header">
+            <span class="stat-label">EARTH INTEGRITY</span>
+            <span class="stat-value" id="hud-health-text">10 / 10</span>
+          </div>
+          <div class="health-bar-track">
+            <div class="health-bar-fill" id="hud-health-bar" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+          <button id="btn-pause" class="icon-btn" title="Pause Game (P / Esc)" aria-label="Pause Game">⏸</button>
+        </div>
+      </div>
+
+      <!-- Multiple-Choice Question Card -->
+      <div class="question-card" id="question-card">
+        <div class="question-meta">
+          <span class="question-badge" id="question-topic">GENERAL SCIENCE</span>
+          <span class="streak-badge" id="hud-streak">🔥 Streak: 0</span>
+        </div>
+        <h2 class="question-text" id="question-text">Loading question...</h2>
+      </div>
+    </header>
+
+    <!-- Bottom Bar: 4 Answer Buttons (A, B, C, D) -->
+    <footer class="hud-bottom">
+      <div class="answers-grid" id="answers-grid">
+        <button class="answer-btn" data-index="0" id="ans-btn-0">
+          <span class="ans-key">A</span>
+          <span class="ans-text" id="ans-text-0">Option A</span>
+        </button>
+        <button class="answer-btn" data-index="1" id="ans-btn-1">
+          <span class="ans-key">B</span>
+          <span class="ans-text" id="ans-text-1">Option B</span>
+        </button>
+        <button class="answer-btn" data-index="2" id="ans-btn-2">
+          <span class="ans-key">C</span>
+          <span class="ans-text" id="ans-text-2">Option C</span>
+        </button>
+        <button class="answer-btn" data-index="3" id="ans-btn-3">
+          <span class="ans-key">D</span>
+          <span class="ans-text" id="ans-text-3">Option D</span>
+        </button>
+      </div>
+      <div class="controls-hint">
+        Click an option or press <kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd> / <kbd>1</kbd>-<kbd>4</kbd> to fire • <kbd>P</kbd> Pause • Drag to orbit camera
+      </div>
+    </footer>
+  </div>
+
+  <!-- START SCREEN OVERLAY -->
+  <section id="start-screen" class="modal-overlay">
+    <div class="glass-panel start-panel">
+      <div class="game-emblem">🌍 DEFENCE COMMAND</div>
+      <h1 class="game-title">ONE MARK:<br /><span>EARTH DEFENDER</span></h1>
+      <p class="game-subtitle">
+        Four asteroids labelled <strong>A, B, C, D</strong> are hurtling toward Earth.
+        Lock onto the correct exam answer to blast the right asteroid out of orbit.
+        <strong>10 wrong hits</strong> and Earth shatters!
+      </p>
+
+      <div class="briefing-grid">
+        <div class="briefing-item">
+          <span class="briefing-icon">🎯</span>
+          <div><strong>+1 Mark</strong><span>Per correct asteroid destroyed</span></div>
+        </div>
+        <div class="briefing-item">
+          <span class="briefing-icon">☄️</span>
+          <div><strong>10 HP Earth</strong><span>Visual damage on every miss</span></div>
+        </div>
+        <div class="briefing-item">
+          <span class="briefing-icon">📚</span>
+          <div><strong id="start-q-count">15 Questions</strong><span>Ready in active exam bank</span></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-start-game" class="primary-btn">🚀 LAUNCH MISSION</button>
+        <button id="btn-open-qbank-start" class="secondary-btn">📝 Manage / Import Questions</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAUSE SCREEN OVERLAY -->
+  <section id="pause-screen" class="modal-overlay hidden">
+    <div class="glass-panel compact-panel">
+      <h2 class="panel-title">MISSION PAUSED</h2>
+      <p class="panel-desc">Orbital defence systems on standby.</p>
+      <div class="btn-col">
+        <button id="btn-resume" class="primary-btn">▶ RESUME MISSION</button>
+        <button id="btn-restart-pause" class="secondary-btn">🔄 RESTART MISSION</button>
+        <button id="btn-quit-start" class="ghost-btn">🏠 RETURN TO BASE</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME OVER / RESULTS SCREEN OVERLAY -->
+  <section id="gameover-screen" class="modal-overlay hidden">
+    <div class="glass-panel results-panel">
+      <div class="result-badge" id="result-badge">MISSION COMPLETE</div>
+      <h2 class="panel-title" id="result-title">EARTH SAVED!</h2>
+      <p class="panel-desc" id="result-subtitle">Final Examination &amp; Defence Telemetry</p>
+
+      <div class="results-grid">
+        <div class="result-stat">
+          <span class="r-label">FINAL MARKS</span>
+          <span class="r-val cyan" id="res-marks">0 / 15</span>
+        </div>
+        <div class="result-stat">
+          <span class="r-label">PERCENTAGE</span>
+          <span class="r-val gold" id="res-percent">0%</span>
+        </div>
+        <div class="result-stat">
+          <span class="r-label">EARTH HEALTH</span>
+          <span class="r-val green" id="res-health">10 / 10</span>
+        </div>
+        <div class="result-stat">
+          <span class="r-label">BEST STREAK</span>
+          <span class="r-val" id="res-streak">0</span>
+        </div>
+      </div>
+
+      <div id="missed-review-wrap" class="missed-review hidden">
+        <h3>Review Missed Questions</h3>
+        <div id="missed-review-list" class="missed-list"></div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-restart-over" class="primary-btn">🔄 PLAY AGAIN</button>
+        <button id="btn-open-qbank-over" class="secondary-btn">📝 Question Bank</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUESTION BANK & IMPORT MODAL -->
+  <section id="qbank-modal" class="modal-overlay hidden">
+    <div class="glass-panel qbank-panel">
+      <div class="modal-header">
+        <h2>📚 Examination Question Bank</h2>
+        <button id="btn-close-qbank" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-tab="tab-add">➕ Add Question</button>
+        <button class="tab-btn" data-tab="tab-import">📥 Import JSON / CSV</button>
+        <button class="tab-btn" data-tab="tab-list">📋 View All (<span id="qbank-total-count">15</span>)</button>
+      </div>
+
+      <!-- TAB 1: Add Single Question -->
+      <div id="tab-add" class="tab-pane active">
+        <form id="add-question-form" class="q-form">
+          <div class="form-group">
+            <label for="inp-topic">Subject / Topic (optional)</label>
+            <input type="text" id="inp-topic" placeholder="e.g., Physics, Biology, History" maxlength="40" />
+          </div>
+          <div class="form-group">
+            <label for="inp-question">Question *</label>
+            <textarea id="inp-question" rows="2" placeholder="Enter your one-mark examination question..." required></textarea>
+          </div>
+          <div class="options-form-grid">
+            <div class="form-group">
+              <label for="inp-opt-a">Option A *</label>
+              <input type="text" id="inp-opt-a" placeholder="Answer A" required />
+            </div>
+            <div class="form-group">
+              <label for="inp-opt-b">Option B *</label>
+              <input type="text" id="inp-opt-b" placeholder="Answer B" required />
+            </div>
+            <div class="form-group">
+              <label for="inp-opt-c">Option C *</label>
+              <input type="text" id="inp-opt-c" placeholder="Answer C" required />
+            </div>
+            <div class="form-group">
+              <label for="inp-opt-d">Option D *</label>
+              <input type="text" id="inp-opt-d" placeholder="Answer D" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="inp-correct">Correct Answer *</label>
+            <select id="inp-correct">
+              <option value="0">A</option>
+              <option value="1">B</option>
+              <option value="2">C</option>
+              <option value="3">D</option>
+            </select>
+          </div>
+          <button type="submit" class="primary-btn full-width">Add Question to Exam Bank</button>
+        </form>
+      </div>
+
+      <!-- TAB 2: Bulk Import -->
+      <div id="tab-import" class="tab-pane">
+        <p class="import-help">
+          Upload a <code>.json</code> or <code>.csv</code> file, or paste questions below.
+          <strong>CSV format:</strong> <code>Question,OptionA,OptionB,OptionC,OptionD,CorrectLetter(A-D),Topic</code>
+        </p>
+        <div class="import-actions-row">
+          <label class="file-upload-btn">
+            📂 Choose .JSON / .CSV File
+            <input type="file" id="inp-import-file" accept=".json,.csv,.txt" hidden />
+          </label>
+          <button type="button" id="btn-load-sample" class="ghost-btn">Paste Sample JSON</button>
+          <button type="button" id="btn-export-json" class="ghost-btn">⬇ Export Current JSON</button>
+        </div>
+        <textarea id="inp-import-text" rows="6" placeholder='[{"question":"What is H2O?","options":["Oxygen","Water","Hydrogen","Helium"],"correct":1,"topic":"Chemistry"}]'></textarea>
+        <div class="import-footer">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-replace-bank" /> Replace existing questions instead of appending
+          </label>
+          <button type="button" id="btn-run-import" class="primary-btn">Import Questions</button>
+        </div>
+        <div id="import-status" class="import-status"></div>
+      </div>
+
+      <!-- TAB 3: View / Manage Questions -->
+      <div id="tab-list" class="tab-pane">
+        <div class="list-toolbar">
+          <span>Active questions are shuffled each mission.</span>
+          <button type="button" id="btn-reset-default" class="danger-btn">Reset to Default 15</button>
+        </div>
+        <div id="qbank-list" class="qbank-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Scripts -->
+  <script src="js/audio.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/spaceScene.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
